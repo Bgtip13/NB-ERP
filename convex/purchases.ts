@@ -79,8 +79,16 @@ async function insertDoc(ctx: MutationCtx, type: PurchaseDocType, userId: Id<'us
   if (!dueDate && type === 'purchase_invoice') dueDate = addDays(a.date, p.contact.paymentTermDays);
   const exists = async (c: string) => !!(await ctx.db.query('transactions').withIndex('by_number', q => q.eq('number', c)).first());
   const number = await nextCode(ctx, type, CFG[type].prefix, exists);
+  let warehouseId: Id<'warehouses'> | undefined = a.warehouseId;
+  if (!warehouseId) {
+    const pref = await ctx.db.query('preferences').first();
+    if (pref?.defaultWarehouseId) {
+      const w = await ctx.db.get(pref.defaultWarehouseId);
+      if (w && w.isActive) warehouseId = w._id;
+    }
+  }
   const id = await ctx.db.insert('transactions', {
-    number, type, date: a.date, status: 'draft', contactId: a.contactId, warehouseId: a.warehouseId, ...p.totals,
+    number, type, date: a.date, status: 'draft', contactId: a.contactId, warehouseId, ...p.totals,
     memo: p.memo, createdBy: userId, createdAt: Date.now(), dueDate, reference: p.reference, sourceId: extra.sourceId,
   });
   for (const l of p.lines) await ctx.db.insert('transactionLines', { transactionId: id, ...l });
@@ -121,7 +129,12 @@ export const formOptions = query({
     const taxCodes = (await ctx.db.query('taxCodes').withIndex('by_code').collect())
       .filter(t => t.isActive && t.taxType === 'ppn_masukan').map(t => ({ id: t._id, code: t.code, name: t.name, rateBasisPoints: t.rateBasisPoints }));
     const warehouses = (await ctx.db.query('warehouses').withIndex('by_code').collect()).filter(w => w.isActive).map(w => ({ id: w._id, code: w.code, name: w.name }));
-    return { contacts: suppliers, items, taxCodes, warehouses };
+    const pref = await ctx.db.query('preferences').first();
+    const defaults = {
+      warehouseId: warehouses.find(w => w.id === pref?.defaultWarehouseId)?.id ?? null,
+      taxCodeId: taxCodes.find(t => t.id === pref?.defaultPurchaseTaxCodeId)?.id ?? null,
+    };
+    return { contacts: suppliers, items, taxCodes, warehouses, defaults };
   },
 });
 

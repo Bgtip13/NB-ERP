@@ -37,3 +37,19 @@ export const payables = query({
   args: { asOf: v.string() },
   handler: async (ctx, { asOf }) => { await requirePermission(ctx, 'laporan.laporan_pembelian', 'view'); return await aging(ctx, 'purchase_invoice', asOf); },
 });
+
+/** Pengingat piutang: faktur yang sudah lewat jatuh tempo, dengan kontak dan sisa tagihan untuk ditagih. */
+export const reminders = query({
+  args: { asOf: v.string(), minDaysOverdue: v.optional(v.number()) },
+  handler: async (ctx, { asOf, minDaysOverdue }) => {
+    await requirePermission(ctx, 'laporan.laporan_penjualan', 'view');
+    const min = minDaysOverdue ?? 1;
+    if (!Number.isSafeInteger(min) || min < 0 || min > 3650) throw new ConvexError('Batas hari lewat harus 0–3650.');
+    const rows = await aging(ctx, 'invoice', asOf);
+    const contacts = new Map((await ctx.db.query('contacts').collect()).map(c => [c._id as string, c]));
+    return rows.filter(r => r.daysOverdue >= min).map(r => {
+      const c = contacts.get(r.contactId);
+      return { ...r, contactEmail: c?.email ?? '', contactPhone: c?.phone ?? '', contactCode: c?.code ?? '' };
+    });
+  },
+});

@@ -18,8 +18,17 @@ const fields = {
   address: v.optional(v.string()), city: v.optional(v.string()), shippingAddress: v.optional(v.string()),
   contactPerson: v.optional(v.string()), notes: v.optional(v.string()),
   categoryId: v.optional(v.id('lookups')),
-  paymentTermDays: v.number(), creditLimitMinor: v.optional(v.number()),
+  paymentTermDays: v.number(), paymentTermId: v.optional(v.id('paymentTerms')),
+  creditLimitMinor: v.optional(v.number()),
 };
+
+/** Bila syarat pembayaran master dipilih, jumlah hari mengikuti master tersebut. */
+async function resolveTerm(ctx: any, id: any) {
+  if (!id) return null;
+  const t = await ctx.db.get(id);
+  if (!t || !t.isActive) throw new ConvexError('Syarat pembayaran tidak valid atau nonaktif.');
+  return t;
+}
 
 function clean(args: any, type: 'customer' | 'supplier') {
   const name = String(args.name ?? '').trim();
@@ -66,6 +75,8 @@ export const create = mutation({
     const { user } = await requirePermission(ctx, RESOURCE[args.type], 'create');
     const data = clean(args, args.type);
     await checkCategory(ctx, data.categoryId, args.type);
+    const term = await resolveTerm(ctx, args.paymentTermId);
+    if (term) data.paymentTermDays = term.days;
     const taken = async (c: string) => !!(await ctx.db.query('contacts').withIndex('by_code', q => q.eq('code', c)).first());
     let code: string;
     if (args.code && args.code.trim()) {
@@ -73,7 +84,7 @@ export const create = mutation({
       if (!isValidCode(code)) throw new ConvexError('Kode hanya boleh huruf, angka, titik, garis, atau garis miring (maks. 30 karakter).');
       if (await taken(code)) throw new ConvexError('Kode sudah digunakan.');
     } else code = await nextCode(ctx, args.type, PREFIX[args.type], taken);
-    const id = await ctx.db.insert('contacts', { type: args.type, code, ...data, isActive: true });
+    const id = await ctx.db.insert('contacts', { type: args.type, code, ...data, paymentTermId: term?._id, isActive: true });
     await audit(ctx, user._id, 'create', args.type, id, undefined, { code, name: data.name });
     return id;
   },
@@ -88,8 +99,10 @@ export const update = mutation({
     const { user } = await requirePermission(ctx, RESOURCE[type], 'update');
     const data = clean(args, type);
     await checkCategory(ctx, data.categoryId, type);
+    const term = await resolveTerm(ctx, args.paymentTermId);
+    if (term) data.paymentTermDays = term.days;
     // Kode tidak dapat diubah setelah dibuat (dipakai sebagai referensi dokumen).
-    await ctx.db.replace(args.id, { type, code: row.code, ...data, isActive: row.isActive });
+    await ctx.db.replace(args.id, { type, code: row.code, ...data, paymentTermId: term?._id, isActive: row.isActive });
     await audit(ctx, user._id, 'update', type, args.id, { name: row.name }, { name: data.name });
   },
 });

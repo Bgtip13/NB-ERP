@@ -8,7 +8,7 @@ import { MasterCrud, FieldDef, ColumnDef, Values } from './master-crud';
 type Contact = {
   _id: string; code: string; name: string; email?: string; phone?: string; taxNumber?: string; address?: string; city?: string;
   shippingAddress?: string; contactPerson?: string; notes?: string; categoryId?: string; categoryName: string | null;
-  paymentTermDays: number; creditLimitMinor?: number; isActive: boolean;
+  paymentTermDays: number; paymentTermId?: string; creditLimitMinor?: number; isActive: boolean;
 };
 
 export function ContactsPage({ type }: { type: 'customer' | 'supplier' }) {
@@ -18,6 +18,7 @@ export function ContactsPage({ type }: { type: 'customer' | 'supplier' }) {
   const { can } = useCan();
   const rows = useQuery(api.contacts.list, { type }) as Contact[] | undefined;
   const cats = useQuery(api.lookups.list, { kind: isCustomer ? 'customer_category' : 'supplier_category', activeOnly: true }) as { _id: string; name: string }[] | undefined;
+  const terms = useQuery(api.paymentTerms.options, {}) as { id: string; name: string; days: number; isDefault: boolean }[] | undefined;
   const create = useMutation(api.contacts.create), update = useMutation(api.contacts.update);
   const setActive = useMutation(api.contacts.setActive), remove = useMutation(api.contacts.remove);
 
@@ -41,14 +42,17 @@ export function ContactsPage({ type }: { type: 'customer' | 'supplier' }) {
     { name: 'city', label: 'Kota', maxLength: 80 },
     { name: 'address', label: 'Alamat', kind: 'textarea' },
     ...(isCustomer ? [{ name: 'shippingAddress', label: 'Alamat Pengiriman', kind: 'textarea' as const }] : []),
-    { name: 'paymentTermDays', label: 'Termin Pembayaran (hari)', kind: 'number', hint: '0 = tunai', maxLength: 3 },
+    { name: 'paymentTermId', label: 'Syarat Pembayaran', kind: 'select',
+      options: terms?.map(t => ({ value: t.id, label: `${t.name} (${t.days} hari)` })),
+      hint: 'Bila dipilih, jumlah hari mengikuti master Syarat Pembayaran.' },
+    { name: 'paymentTermDays', label: 'Termin Pembayaran (hari)', kind: 'number', hint: 'Dipakai bila tanpa syarat pembayaran master; 0 = tunai', maxLength: 3 },
     ...(isCustomer ? [{ name: 'creditLimit', label: 'Batas Kredit (Rp)', kind: 'money' as const, maxLength: 16 }] : []),
     { name: 'notes', label: 'Catatan', kind: 'textarea', maxLength: 1000 },
   ];
   const initial = (r: Contact | null): Values => ({
     code: r?.code ?? '', name: r?.name ?? '', categoryId: r?.categoryId ?? '', contactPerson: r?.contactPerson ?? '',
     phone: r?.phone ?? '', email: r?.email ?? '', taxNumber: r?.taxNumber ?? '', city: r?.city ?? '', address: r?.address ?? '',
-    shippingAddress: r?.shippingAddress ?? '', paymentTermDays: String(r?.paymentTermDays ?? 0),
+    shippingAddress: r?.shippingAddress ?? '', paymentTermDays: String(r?.paymentTermDays ?? 0), paymentTermId: r?.paymentTermId ?? '',
     creditLimit: r?.creditLimitMinor ? String(r.creditLimitMinor) : '', notes: r?.notes ?? '',
   });
 
@@ -64,7 +68,8 @@ export function ContactsPage({ type }: { type: 'customer' | 'supplier' }) {
     const body = {
       name: v.name, email: v.email, phone: v.phone, taxNumber: v.taxNumber, address: v.address, city: v.city,
       shippingAddress: isCustomer ? v.shippingAddress : undefined, contactPerson: v.contactPerson, notes: v.notes,
-      categoryId: (v.categoryId || undefined) as any, paymentTermDays: term, creditLimitMinor,
+      categoryId: (v.categoryId || undefined) as any, paymentTermDays: term,
+      paymentTermId: (v.paymentTermId || undefined) as any, creditLimitMinor,
     };
     if (id) await update({ id: id as any, ...body });
     else await create({ type, code: v.code, ...body });

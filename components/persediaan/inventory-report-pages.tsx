@@ -4,7 +4,7 @@ import { useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { formatRupiah, formatQuantityMilli } from '@/lib/format';
 import { ExportButtons, useExportMeta } from '../export-buttons';
-import { STOCK_SOURCE_LABEL as SOURCE_LABEL, stockValueDoc, minimumStockDoc, stockCardDoc } from '@/lib/export/builders';
+import { STOCK_SOURCE_LABEL as SOURCE_LABEL, stockValueDoc, minimumStockDoc, stockCardDoc, inventoryMovementDoc } from '@/lib/export/builders';
 const Head = ({ title, desc, bar }: { title: string; desc: string; bar?: ReactNode }) => <div className="page-heading"><div><div className="eyebrow">LAPORAN</div><h1>{title}</h1><p>{desc}</p></div>{bar && <div className="heading-actions">{bar}</div>}</div>;
 const sign = (n: number) => (n > 0 ? '+' : '') + formatQuantityMilli(n);
 
@@ -38,6 +38,44 @@ export function MinimumStockPage() {
           <td style={{ textAlign: 'right' }}>{formatQuantityMilli(r.quantityMilli)} {r.unit}</td><td style={{ textAlign: 'right' }}>{formatQuantityMilli(r.minStockMilli)} {r.unit}</td></tr>)}
         {rows && rows.length === 0 && <tr><td colSpan={4} className="ac-muted">Tidak ada barang di bawah stok minimum (atau belum ada batas minimum yang diisi pada barang).</td></tr>}
       </tbody></table></div></div></>;
+}
+
+const yearStart = () => new Date().toLocaleDateString('sv-SE').slice(0, 4) + '-01-01';
+const today = () => new Date().toLocaleDateString('sv-SE');
+const valid = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+const RT = { textAlign: 'right' as const };
+
+export function InventoryMovementPage() {
+  const opts = useQuery(api.inventory.reportOptions, {}) as { warehouses: { id: string; code: string; name: string }[] } | undefined;
+  const [start, setStart] = useState(yearStart()); const [end, setEnd] = useState(today()); const [warehouseId, setWarehouseId] = useState('');
+  const d = useQuery(api.inventory.movementSummary, valid(start) && valid(end) ? { startDate: start, endDate: end, warehouseId: (warehouseId || undefined) as any } : 'skip') as any;
+  const meta = useExportMeta();
+  const wh = opts?.warehouses.find(w => w.id === warehouseId);
+  return <>
+    <Head title="Mutasi Persediaan" desc="Saldo awal, barang masuk, barang keluar, dan saldo akhir per barang per gudang pada rentang tanggal." />
+    <div className="panel table-panel">
+      <div className="ac-toolbar" style={{ gap: 12 }}>
+        <label>Dari <input type="date" value={start} onChange={e => setStart(e.target.value)} /></label>
+        <label>Sampai <input type="date" value={end} onChange={e => setEnd(e.target.value)} /></label>
+        <select className="ac-filter" value={warehouseId} onChange={e => setWarehouseId(e.target.value)} aria-label="Gudang"><option value="">Semua gudang</option>{opts?.warehouses.map(w => <option key={w.id} value={w.id}>{w.code} — {w.name}</option>)}</select>
+        <ExportButtons doc={d ? inventoryMovementDoc(d, meta, start, end, wh ? `Gudang ${wh.code} — ${wh.name}` : 'Semua gudang') : null} fileBase={`mutasi-persediaan_${start}_${end}`} />
+      </div>
+      <div className="ac-table-wrap"><table className="ac-table">
+        <thead><tr><th>Barang</th><th>Gudang</th><th style={RT}>Awal</th><th style={RT}>Masuk</th><th style={RT}>Keluar</th><th style={RT}>Akhir</th></tr></thead>
+        <tbody>
+          {d === undefined && <tr><td colSpan={6} className="ac-muted">Memuat…</td></tr>}
+          {d?.rows.map((r: any) => <tr key={r.key}><td><b>{r.label}</b></td><td>{r.warehouse}</td>
+            <td style={RT}>{formatQuantityMilli(r.openingQtyMilli)} {r.unit}<br /><small className="ac-muted">{formatRupiah(r.openingValueMinor)}</small></td>
+            <td style={RT}>{formatQuantityMilli(r.inQtyMilli)} {r.unit}<br /><small className="ac-muted">{formatRupiah(r.inValueMinor)}</small></td>
+            <td style={RT}>{formatQuantityMilli(r.outQtyMilli)} {r.unit}<br /><small className="ac-muted">{formatRupiah(r.outValueMinor)}</small></td>
+            <td style={RT}><b>{formatQuantityMilli(r.closingQtyMilli)} {r.unit}</b><br /><small className="ac-muted">{formatRupiah(r.closingValueMinor)}</small></td></tr>)}
+          {d && d.rows.length === 0 && <tr><td colSpan={6} className="ac-muted">Tidak ada pergerakan stok pada rentang ini.</td></tr>}
+          {d && d.rows.length > 0 && <tr><td colSpan={2}><b>Total</b></td>
+            <td style={RT}><b>{formatRupiah(d.totals.openingValueMinor)}</b></td><td style={RT}><b>{formatRupiah(d.totals.inValueMinor)}</b></td>
+            <td style={RT}><b>{formatRupiah(d.totals.outValueMinor)}</b></td><td style={RT}><b>{formatRupiah(d.totals.closingValueMinor)}</b></td></tr>}
+        </tbody></table></div>
+      {d?.truncated && <div className="ac-pager"><span>Sebagian pergerakan tidak dihitung karena melebihi batas kueri; persempit rentang atau pilih gudang.</span></div>}
+    </div></>;
 }
 
 export function StockCardPage() {

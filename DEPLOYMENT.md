@@ -154,3 +154,36 @@ Prasyarat: checklist v1.0–v1.5 lolos dan ada transaksi (faktur, kas, bank) di 
 7. Operator dengan Jurnal Umum *Lihat* saja: daftar tampil, tidak ada tombol Jurnal Baru/Balik Jurnal. Operator dengan *Buat* tanpa izin Laporan Keuangan: bisa membuat jurnal (daftar akun terisi) tetapi menu Neraca Saldo/Buku Besar tersembunyi dan terkunci di server.
 8. Tampilan: Neraca Saldo (7 kolom) terbaca di layar laptop dan tidak merusak tata letak di tablet; berkas PDF-nya otomatis lanskap.
 
+
+## Checklist uji v1.7 (Daftar Akun, Periode Akuntansi, Saldo Awal, Info Perusahaan — logika sudah dites otomatis; ini untuk layar di browser)
+Prasyarat: deployment Convex baru atau perusahaan baru; `npx convex dev` menerapkan skema (tanpa tabel baru) tanpa galat.
+1. **Daftar Akun** kosong → tombol **Isi akun standar** muncul; klik → 29 akun muncul terurut kode. Klik lagi tidak mungkin (tombol hilang). Tambah akun manual dengan kode yang sudah ada → ditolak; ubah kode/nama/induk berhasil; jadikan akun induk dirinya sendiri → ditolak.
+2. Coba ubah jenis akun 1300 setelah ada faktur pembelian → ditolak dengan pesan "sudah dipakai dalam jurnal"; ubah jenis akun yang belum dipakai → berhasil dan Saldo Normal ikut berubah.
+3. Coba hapus akun yang sudah dipakai jurnal, akun yang ditautkan Akun Kas & Bank, dan akun yang dipakai Barang & Jasa → masing-masing ditolak dengan pesan jelas. Hapus akun baru yang belum dipakai → berhasil. Nonaktifkan akun terpakai → ditolak.
+4. **Periode Akuntansi** → Periode Baru (Tahun berjalan) → tersimpan Terbuka. Buat periode yang bertumpang tindih → ditolak. Klik **Tutup** → status Ditutup; coba posting faktur bertanggal di periode itu → ditolak; klik Tutup lagi tidak muncul.
+5. **Saldo Awal** → isi dua baris (Bank debit, Modal kredit) nominal sama → indikator *Seimbang*; Simpan → nomor otomatis `SA-0001`, tampilan rincian dengan total debit = kredit. Muat ulang: formulir tidak muncul lagi (terkunci). Neraca Saldo periode berikutnya memuat saldo awal itu.
+6. Saldo Awal dengan nominal tidak seimbang → tombol Simpan nonaktif dan selisih tampil; panggil `openingBalances:set` langsung dengan selisih → ditolak. Akun yang sama dipakai dua baris → ditolak.
+7. **Info Perusahaan** → ubah nama, NPWP 15/16 digit, alamat, telepon, email, mata uang `IDR`, zona waktu, bulan awal tahun buku → Simpan; muat ulang nilai bertahan; nama baru tampil di menu pengguna/kop. NPWP 12 digit, email salah, mata uang bukan 3 huruf, zona waktu asal → ditolak.
+8. Operator hanya izin *Info Perusahaan Lihat*: field nonaktif, tidak ada tombol Simpan; panggil `company:update` → ditolak. Operator tanpa izin Daftar Akun: menu tersembunyi, `accounts:list` ditolak. Operator dengan izin *Saldo Awal Lihat+Buat* tetapi tanpa Daftar Akun: formulir Saldo Awal tetap bisa memuat pilihan akun.
+9. Cek `auditLogs`: pembuatan/ubahan/hapus akun, pembuatan/penutupan periode, pencatatan saldo awal, dan perubahan info perusahaan tercatat.
+
+## Checklist uji v1.8 (Log Aktivitas, Penomoran, Preferensi, Syarat Pembayaran, Mata Uang — logika sudah dites otomatis; ini untuk layar di browser)
+Prasyarat: `npx convex dev` menerapkan skema baru (tabel `numbering`, `paymentTerms`, `preferences`; kolom `contacts.paymentTermId`) tanpa galat.
+1. **Penomoran** → ubah Faktur Penjualan menjadi `INV-` panjang 5 → pratinjau `INV-00001`. Buat faktur baru → nomor `INV-00001`; faktur berikutnya `INV-00002`. Klik **Kembalikan** → faktur berikutnya kembali `FKT-0002` (urutan tidak direset). Awalan `A B` atau panjang 2 → ditolak.
+2. **Syarat Pembayaran** kosong → **Isi syarat umum** → 5 baris, Tunai default. Jadikan NET 90 default → hanya satu default. Buat Pelanggan dengan syarat NET 90 → kolom Termin menampilkan 90 hari; faktur pelanggan itu jatuh tempo +90 hari. Hapus NET 90 → ditolak karena dipakai.
+3. **Preferensi** → pilih gudang default, PPN Keluaran default penjualan, PPN Masukan default pembelian → Simpan. Faktur Penjualan baru: baris baru langsung memakai PPN default dan gudang default terpilih; dokumen lama tidak berubah.
+4. **Log Aktivitas** (Pengaturan) dan **Audit Trail** (Laporan): filter tanggal/jenis/pengguna/pencarian bekerja; perubahan dari langkah 1–3 muncul dengan nama pengguna. Operator tanpa izin → menu tersembunyi dan `audit:list` ditolak; operator dengan izin Audit Trail saja bisa membukanya.
+5. **Mata Uang**: pada perusahaan tanpa transaksi, ubah IDR → USD → tersimpan. Setelah ada faktur, menu menampilkan peringatan dan `currencies:setBase`/`company:update` menolak perubahan mata uang.
+6. Operator tanpa izin Syarat Pembayaran/Preferensi/Mata Uang/Penomoran: menu tersembunyi, panggilan server ditolak. Pelanggan/Pemasok tetap bisa memilih syarat pembayaran (izin kontak cukup).
+7. Cek `auditLogs`: perubahan penomoran, syarat pembayaran (termasuk seed), preferensi, dan mata uang tercatat.
+
+## Checklist uji v1.9 (laporan penjualan/pembelian, mutasi persediaan, pengingat piutang — logika sudah dites otomatis; ini untuk layar di browser)
+Prasyarat: satu pelanggan dan satu pemasok; satu barang persediaan; satu faktur penjualan dan satu faktur pembelian Diposting; satu retur penjualan Diposting. `npx convex dev` menerapkan kode baru (tanpa tabel/index baru) tanpa galat.
+1. **Penjualan per Pelanggan** rentang bulan berjalan: baris pelanggan menampilkan jumlah faktur, jumlah retur, neto, pajak, total. Hitung manual: total = total di daftar Faktur Penjualan dikurangi total Retur Penjualan pada bulan itu. Klik **Excel/PDF**: angka sama dengan layar.
+2. **Penjualan per Barang**: jumlah barang = jumlah terjual − jumlah diretur; neto sesuai nilai baris. Baris tanpa barang (jasa/deskripsi bebas) memakai deskripsi sebagai nama.
+3. **Pembelian per Pemasok** dan **Pembelian per Barang**: sama, hanya faktur pembelian Diposting dan retur pembelian; draf tidak ikut.
+4. Ubah rentang tanggal → angka berubah; rentang terbalik ditolak di server. Rentang tanpa transaksi menampilkan "Tidak ada dokumen Diposting".
+5. **Mutasi Persediaan**: saldo awal bulan = saldo akhir bulan sebelumnya; masuk − keluar = saldo akhir − saldo awal (jumlah dan nilai); saldo akhir jumlah/nilai sama dengan **Nilai Persediaan** (bila tanpa filter gudang). Pilih satu gudang → hanya gudang itu. Ekspor Excel/PDF berisi 11 kolom (lanskap).
+6. **Pengingat Piutang**: faktur lewat jatuh tempo muncul dengan hari lewat dan sisa; ubah batas hari (7/30/60) → baris berkurang; batas 0 menampilkan juga yang belum jatuh tempo. Klik **Salin pesan** → tempel ke editor: teks memuat nama perusahaan, nomor faktur, tanggal jatuh tempo bahasa Indonesia, dan nominal `Rp`.
+7. Operator tanpa izin *Laporan Penjualan & Piutang*: menu Pengingat Piutang dan laporan penjualan tersembunyi; `tradeReports:summary` dan `aging:reminders` ditolak. Tanpa izin *Laporan Persediaan*: menu Mutasi Persediaan tersembunyi; `inventory:movementSummary` ditolak.
+8. Operator dengan izin Laporan Pembelian saja: menu Pembelian per Pemasok/Barang tampil, laporan penjualan tidak tampil dan panggilan servernya ditolak.

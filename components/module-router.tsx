@@ -20,11 +20,22 @@ import { IncomeStatementPage, BalanceSheetPage, EquityChangesPage, CashFlowPage 
 import { TrialBalancePage, GeneralLedgerPage, JournalReportPage } from './laporan/ledger-pages';
 import { JournalsPage } from './akuntansi/journals-page';
 import { ClosingPage } from './akuntansi/closing-page';
+import { AccountsPage } from './akuntansi/accounts-page';
+import { PeriodsPage } from './akuntansi/periods-page';
+import { OpeningBalancePage } from './akuntansi/opening-balance-page';
+import { CompanyPage } from './pengaturan/company-page';
+import { AuditPage } from './pengaturan/audit-page';
+import { NumberingPage } from './pengaturan/numbering-page';
+import { PaymentTermsPage } from './pengaturan/payment-terms-page';
+import { PreferencesPage } from './pengaturan/preferences-page';
+import { CurrencyPage } from './pengaturan/currency-page';
 import { BankAccountsPage } from './kas/bank-accounts-page';
 import { CashDocPage } from './kas/cash-doc-page';
 import { ReconciliationPage, ReconciliationHistoryPage } from './kas/reconciliation-page';
 import { BankStatementPage, CashMovementsPage } from './kas/cash-report-pages';
-import { StockCardPage, StockValuePage, MinimumStockPage } from './persediaan/inventory-report-pages';
+import { StockCardPage, StockValuePage, MinimumStockPage, InventoryMovementPage } from './persediaan/inventory-report-pages';
+import { SalesByContactPage, SalesByItemPage, PurchaseByContactPage, PurchaseByItemPage } from './laporan/trade-report-pages';
+import { ReceivablesReminderPage } from './penjualan/receivables-reminder-page';
 
 /** Satu pintu masuk semua halaman modul: cek izin dulu, lalu pilih halaman yang sudah diimplementasikan. */
 export function ModuleRouter({ label }: { label: string }) {
@@ -76,6 +87,15 @@ export function ModuleRouter({ label }: { label: string }) {
     case 'Buku Besar': case 'Riwayat Akun': return <GeneralLedgerPage />;
     case 'Laporan Jurnal Umum': return <JournalReportPage />;
     case 'Jurnal Umum': case 'Pembalikan Jurnal': return <JournalsPage />;
+    case 'Daftar Akun': return <AccountsPage />;
+    case 'Periode Akuntansi': return <PeriodsPage />;
+    case 'Saldo Awal': return <OpeningBalancePage />;
+    case 'Info Perusahaan': return <CompanyPage />;
+    case 'Log Aktivitas': case 'Audit Trail': return <AuditPage />;
+    case 'Penomoran': return <NumberingPage />;
+    case 'Syarat Pembayaran': return <PaymentTermsPage />;
+    case 'Preferensi': return <PreferencesPage />;
+    case 'Mata Uang': return <CurrencyPage />;
     case 'Umur Piutang': return <AgingPage kind="ar" detail={false} />;
     case 'Rincian Piutang': return <AgingPage kind="ar" detail />;
     case 'Umur Hutang': return <AgingPage kind="ap" detail={false} />;
@@ -83,6 +103,12 @@ export function ModuleRouter({ label }: { label: string }) {
     case 'Kartu Stok': return <StockCardPage />;
     case 'Nilai Persediaan': return <StockValuePage />;
     case 'Stok Minimum': return <MinimumStockPage />;
+    case 'Mutasi Persediaan': return <InventoryMovementPage />;
+    case 'Penjualan per Pelanggan': return <SalesByContactPage />;
+    case 'Penjualan per Barang': return <SalesByItemPage />;
+    case 'Pembelian per Pemasok': return <PurchaseByContactPage />;
+    case 'Pembelian per Barang': return <PurchaseByItemPage />;
+    case 'Pengingat Piutang': return <ReceivablesReminderPage />;
   }
   return <ModulePage item={item} />;
 }

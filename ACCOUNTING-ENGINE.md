@@ -33,6 +33,14 @@ The initial starter did not yet wire the sign-in UI/provider and generated Conve
 - General ledger detail query by account and date range.
 - Calendar-date validation checks actual dates, not only string format.
 
+## Milestone v1.7 additions
+
+- Daftar Akun UI: create, edit (code, name, parent, type, control flag), activate/deactivate, and delete. Deleting is refused when the account has journal lines, children, a bank-account link, an item mapping, or cash-document lines; deactivation is refused when the account has journal lines. Account type is locked once the account has journal lines because it drives the normal balance and report placement.
+- Parent chains are validated against self-parenting and cycles.
+- Opening balance now shows its posted lines, refuses duplicate accounts in one entry, and generates `SA-` numbers when the number is left empty.
+- Company info screen: name, legal name, NPWP (15/16 digits), address, phone, email, base currency (ISO-3), timezone, and fiscal-year start month, all audited.
+- Fiscal period UI: overlapping periods and double close are rejected server-side and surfaced in the screen.
+
 ## Scope boundaries
 
 - Period close currently locks the period after checking posted journal balance. It does not yet run a full year-end closing process or automatically transfer profit/loss to retained earnings.

@@ -20,6 +20,7 @@ type Opts = {
   items: { id: string; sku: string; name: string; unit: string; itemType: string; trackInventory: boolean; priceMinor: number }[];
   taxCodes: { id: string; code: string; name: string; rateBasisPoints: number }[];
   warehouses: { id: string; code: string; name: string }[];
+  defaults?: { warehouseId: string | null; taxCodeId: string | null };
 };
 const today = () => new Date().toLocaleDateString('sv-SE');
 
@@ -89,7 +90,7 @@ export function PurchaseDocPage({ type }: { type: PurchaseDocType }) {
 
 type L = { key: number; itemId: string; description: string; qty: string; price: string; discount: string; taxCodeId: string };
 let seq = 1;
-const blank = (): L => ({ key: seq++, itemId: '', description: '', qty: '1', price: '', discount: '', taxCodeId: '' });
+const blank = (taxCodeId = ''): L => ({ key: seq++, itemId: '', description: '', qty: '1', price: '', discount: '', taxCodeId });
 
 function DocEditor({ type, id, readOnly, onClose, onSaved }: { type: PurchaseDocType; id: string | null; readOnly: boolean; onClose: () => void; onSaved: (n: string) => void }) {
   const opts = useQuery(api.purchases.formOptions, { type }) as Opts | undefined;
@@ -102,13 +103,13 @@ function EditorBody({ type, id, readOnly, opts, existing, onClose, onSaved }: { 
   const m = META[type];
   const create = useMutation(api.purchases.create), update = useMutation(api.purchases.update);
   const [contactId, setContactId] = useState<string>(existing?.contactId ?? '');
-  const [warehouseId, setWarehouseId] = useState<string>(existing?.warehouseId ?? (opts.warehouses.length === 1 ? opts.warehouses[0].id : ''));
+  const [warehouseId, setWarehouseId] = useState<string>(existing?.warehouseId ?? (opts.warehouses.length === 1 ? opts.warehouses[0].id : (opts.defaults?.warehouseId ?? '')));
   const [date, setDate] = useState<string>(existing?.date ?? today());
   const [dueDate, setDueDate] = useState<string>(existing?.dueDate ?? '');
   const [memo, setMemo] = useState<string>(existing?.memo ?? ''); const [reference, setReference] = useState<string>(existing?.reference ?? '');
   const [lines, setLines] = useState<L[]>(() => existing ? existing.lines.map((l: any): L => ({
     key: seq++, itemId: l.itemId ?? '', description: l.description, qty: formatQuantityMilli(l.quantityMilli).replaceAll('.', ''),
-    price: String(l.unitPriceMinor), discount: l.discountMinor ? String(l.discountMinor) : '', taxCodeId: l.taxCodeId ?? '' })) : [blank()]);
+    price: String(l.unitPriceMinor), discount: l.discountMinor ? String(l.discountMinor) : '', taxCodeId: l.taxCodeId ?? '' })) : [blank(opts.defaults?.taxCodeId ?? '')]);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const rate = (tid: string) => opts.taxCodes.find(t => t.id === tid)?.rateBasisPoints ?? 0;
   const ro = readOnly;
@@ -174,7 +175,7 @@ function EditorBody({ type, id, readOnly, opts, existing, onClose, onSaved }: { 
             <td style={{ textAlign: 'right' }}>{calc[i].r ? formatRupiah(calc[i].r!.netMinor) : <span className="ac-err-s" title={calc[i].err}>!</span>}</td>
             {!ro && <td><button type="button" className="ac-x" disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))} aria-label={`Hapus baris ${i + 1}`}><Trash2 size={14} /></button></td>}
           </tr>))}</tbody></table></div>
-      {!ro && <div><button type="button" className="ac-btn" onClick={() => setLines(ls => [...ls, blank()])}><Plus size={14} /> Tambah baris</button></div>}
+      {!ro && <div><button type="button" className="ac-btn" onClick={() => setLines(ls => [...ls, blank(opts.defaults?.taxCodeId ?? '')])}><Plus size={14} /> Tambah baris</button></div>}
       {opts.taxCodes.length === 0 && !ro && <p className="ac-hint">Belum ada kode PPN Masukan aktif. Tambahkan di Pajak → Kode Pajak bila pembelian kena pajak.</p>}
       <div className="ac-totals">
         <div><span>Subtotal</span><b>{formatRupiah(totals.sub)}</b></div><div><span>Diskon</span><b>− {formatRupiah(totals.disc)}</b></div>

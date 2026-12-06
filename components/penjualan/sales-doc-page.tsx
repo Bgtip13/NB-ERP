@@ -16,7 +16,7 @@ const META: Record<DocType, { resource: string; title: string; noun: string; new
   invoice: { resource: 'penjualan.faktur', title: 'Faktur Penjualan', noun: 'faktur', newLabel: 'Faktur Baru', dueLabel: 'Jatuh tempo', desc: 'Faktur yang diposting menjadi jurnal otomatis: Piutang, Pendapatan, PPN; barang persediaan juga mengurangi stok dan menjurnal HPP.' },
 };
 type Doc = { _id: string; number: string; date: string; dueDate?: string; status: string; totalMinor: number; paidMinor?: number; contactName: string; reference?: string };
-type Opts = { customers: { id: string; code: string; name: string; paymentTermDays: number }[]; items: { id: string; sku: string; name: string; unit: string; itemType: string; trackInventory: boolean; salesPriceMinor: number }[]; taxCodes: { id: string; code: string; name: string; rateBasisPoints: number }[]; warehouses: { id: string; code: string; name: string }[] };
+type Opts = { customers: { id: string; code: string; name: string; paymentTermDays: number }[]; items: { id: string; sku: string; name: string; unit: string; itemType: string; trackInventory: boolean; salesPriceMinor: number }[]; taxCodes: { id: string; code: string; name: string; rateBasisPoints: number }[]; warehouses: { id: string; code: string; name: string }[]; defaults?: { warehouseId: string | null; taxCodeId: string | null } };
 const today = () => new Date().toLocaleDateString('sv-SE');
 
 export function SalesDocPage({ type }: { type: DocType }) {
@@ -89,7 +89,7 @@ export function SalesDocPage({ type }: { type: DocType }) {
 
 type L = { key: number; itemId: string; description: string; qty: string; price: string; discount: string; taxCodeId: string };
 let seq = 1;
-const blank = (): L => ({ key: seq++, itemId: '', description: '', qty: '1', price: '', discount: '', taxCodeId: '' });
+const blank = (taxCodeId = ''): L => ({ key: seq++, itemId: '', description: '', qty: '1', price: '', discount: '', taxCodeId });
 
 function DocEditor({ type, id, readOnly, onClose, onSaved }: { type: DocType; id: string | null; readOnly: boolean; onClose: () => void; onSaved: (n: string) => void }) {
   const m = META[type];
@@ -104,11 +104,11 @@ function EditorBody({ type, id, readOnly, opts, existing, m, onClose, onSaved }:
   const [contactId, setContactId] = useState<string>(existing?.contactId ?? '');
   const [date, setDate] = useState<string>(existing?.date ?? today());
   const [dueDate, setDueDate] = useState<string>(existing?.dueDate ?? '');
-  const [warehouseId, setWarehouseId] = useState<string>(existing?.warehouseId ?? (opts.warehouses.length === 1 ? opts.warehouses[0].id : ''));
+  const [warehouseId, setWarehouseId] = useState<string>(existing?.warehouseId ?? (opts.warehouses.length === 1 ? opts.warehouses[0].id : (opts.defaults?.warehouseId ?? '')));
   const [memo, setMemo] = useState<string>(existing?.memo ?? ''); const [reference, setReference] = useState<string>(existing?.reference ?? '');
   const [lines, setLines] = useState<L[]>(() => existing ? existing.lines.map((l: any): L => ({
     key: seq++, itemId: l.itemId ?? '', description: l.description, qty: formatQuantityMilli(l.quantityMilli).replaceAll('.', ''),
-    price: String(l.unitPriceMinor), discount: l.discountMinor ? String(l.discountMinor) : '', taxCodeId: l.taxCodeId ?? '' })) : [blank()]);
+    price: String(l.unitPriceMinor), discount: l.discountMinor ? String(l.discountMinor) : '', taxCodeId: l.taxCodeId ?? '' })) : [blank(opts.defaults?.taxCodeId ?? '')]);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const rate = (tid: string) => opts.taxCodes.find(t => t.id === tid)?.rateBasisPoints ?? 0;
   const ro = readOnly;
@@ -174,7 +174,7 @@ function EditorBody({ type, id, readOnly, opts, existing, m, onClose, onSaved }:
             <td style={{ textAlign: 'right' }}>{calc[i].r ? formatRupiah(calc[i].r!.netMinor) : <span className="ac-err-s" title={calc[i].err}>!</span>}</td>
             {!ro && <td><button type="button" className="ac-x" disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))} aria-label={`Hapus baris ${i + 1}`}><Trash2 size={14} /></button></td>}
           </tr>))}</tbody></table></div>
-      {!ro && <div><button type="button" className="ac-btn" onClick={() => setLines(ls => [...ls, blank()])}><Plus size={14} /> Tambah baris</button></div>}
+      {!ro && <div><button type="button" className="ac-btn" onClick={() => setLines(ls => [...ls, blank(opts.defaults?.taxCodeId ?? '')])}><Plus size={14} /> Tambah baris</button></div>}
       {opts.taxCodes.length === 0 && !ro && <p className="ac-hint">Belum ada kode PPN Keluaran aktif. Tambahkan di Pajak → Kode Pajak bila transaksi kena pajak.</p>}
       <div className="ac-totals">
         <div><span>Subtotal</span><b>{formatRupiah(totals.sub)}</b></div><div><span>Diskon</span><b>− {formatRupiah(totals.disc)}</b></div>

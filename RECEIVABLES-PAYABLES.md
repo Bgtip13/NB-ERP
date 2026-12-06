@@ -20,7 +20,7 @@
 - Izin: *Laporan Penjualan & Piutang* dan *Laporan Pembelian & Hutang* → Lihat.
 
 ## Batasan yang disengaja
-- Belum ada: kelebihan bayar/uang muka, diskon pelunasan, selisih kurs, retur & kredit/debit pembelian, pembayaran lewat cek/giro, rekonsiliasi bank, cetak bukti, pengingat piutang.
+- Belum ada: kelebihan bayar/uang muka, diskon pelunasan, selisih kurs, retur & kredit/debit pembelian, pembayaran lewat cek/giro, rekonsiliasi bank, cetak bukti. (Pengingat piutang sudah ada sejak v1.9 — lihat `BUSINESS-REPORTS.md`.)
 - Laporan umur: dokumen pelunasan yang dibatalkan **dihapus seluruhnya** dari perhitungan, termasuk untuk tanggal sebelum pembatalan; faktur yang dibatalkan kemudian tidak muncul. Laporan tanggal lampau karenanya dapat berbeda dari yang tercetak saat itu.
 - Aging membaca seluruh faktur terposting sampai tanggal laporan (tanpa paginasi); perlu dioptimalkan bila ribuan faktur.
 - Piutang/hutang saldo awal (sebelum memakai NB ERP) belum bisa dilunasi lewat sistem karena belum berupa faktur.

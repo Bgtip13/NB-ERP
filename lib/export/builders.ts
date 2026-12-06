@@ -87,6 +87,52 @@ export function agingDoc(rows: (AgingRow & Record<string, any>)[], m: Meta, kind
   ]);
 }
 
+/** Penjualan/pembelian per kontak atau per barang. Retur mengurangi angka faktur. */
+export function tradeSummaryDoc(d: any, m: Meta, side: 'sales' | 'purchase', by: 'contact' | 'item', start: string, end: string): ReportDoc {
+  const title = side === 'sales' ? 'Penjualan' : 'Pembelian';
+  const who = side === 'sales' ? 'Pelanggan' : 'Pemasok';
+  const t = d.totals;
+  if (by === 'contact') {
+    const cols: Col[] = [{ header: who }, { header: 'Faktur', align: 'right' }, { header: 'Retur', align: 'right' },
+      { header: 'Neto', kind: 'money' }, { header: 'Pajak', kind: 'money' }, { header: 'Total', kind: 'money' }];
+    return base(m, `${title} per ${who}`, [periode(start, end)], cols, [
+      ...d.rows.map((r: any): ReportRow => ({ cells: [r.label, r.docCount, r.returnCount, r.netMinor, r.taxMinor, r.totalMinor] })),
+      ...(d.rows.length ? [{ cells: ['Total', t.docCount, t.returnCount, t.netMinor, t.taxMinor, t.totalMinor], style: 'total' } as ReportRow] : []),
+    ], d.truncated ? [`Hanya ${d.rows.length} kelompok pertama yang dihitung; persempit rentang tanggal.`] : undefined);
+  }
+  const cols: Col[] = [{ header: 'Barang' }, { header: 'Jumlah', kind: 'qty' }, { header: 'Satuan' },
+    { header: 'Neto', kind: 'money' }, { header: 'Pajak', kind: 'money' }, { header: 'Total', kind: 'money' }];
+  return base(m, `${title} per Barang`, [periode(start, end)], cols, [
+    ...d.rows.map((r: any): ReportRow => ({ cells: [r.label, r.quantityMilli, r.unit, r.netMinor, r.taxMinor, r.totalMinor] })),
+    ...(d.rows.length ? [{ cells: ['Total', t.quantityMilli, null, t.netMinor, t.taxMinor, t.totalMinor], style: 'total' } as ReportRow] : []),
+  ], d.truncated ? [`Hanya ${d.rows.length} barang pertama yang dihitung; persempit rentang tanggal.`] : undefined);
+}
+
+/** Mutasi persediaan per barang per gudang: saldo awal, masuk, keluar, saldo akhir. */
+export function inventoryMovementDoc(d: any, m: Meta, start: string, end: string, warehouseLabel: string): ReportDoc {
+  const cols: Col[] = [{ header: 'Barang' }, { header: 'Gudang' }, { header: 'Satuan' },
+    { header: 'Awal jumlah', kind: 'qty' }, { header: 'Awal nilai', kind: 'money' },
+    { header: 'Masuk jumlah', kind: 'qty' }, { header: 'Masuk nilai', kind: 'money' },
+    { header: 'Keluar jumlah', kind: 'qty' }, { header: 'Keluar nilai', kind: 'money' },
+    { header: 'Akhir jumlah', kind: 'qty' }, { header: 'Akhir nilai', kind: 'money' }];
+  const t = d.totals;
+  return base(m, 'Mutasi Persediaan', [periode(start, end), warehouseLabel], cols, [
+    ...d.rows.map((r: any): ReportRow => ({ cells: [r.label, r.warehouse, r.unit, r.openingQtyMilli, r.openingValueMinor, r.inQtyMilli, r.inValueMinor, r.outQtyMilli, r.outValueMinor, r.closingQtyMilli, r.closingValueMinor] })),
+    ...(d.rows.length ? [{ cells: ['Total', null, null, t.openingQtyMilli, t.openingValueMinor, t.inQtyMilli, t.inValueMinor, t.outQtyMilli, t.outValueMinor, t.closingQtyMilli, t.closingValueMinor], style: 'total' } as ReportRow] : []),
+  ], d.truncated ? ['Hanya 20.000 pergerakan pertama yang dihitung; saldo awal/akhir mungkin belum lengkap.'] : undefined);
+}
+
+/** Pengingat piutang: faktur lewat jatuh tempo beserta kontak penagihan. */
+export function receivablesReminderDoc(rows: any[], m: Meta, asOf: string, minDays: number): ReportDoc {
+  const cols: Col[] = [{ header: 'Pelanggan' }, { header: 'Faktur' }, { header: 'Jatuh tempo', kind: 'date' },
+    { header: 'Lewat (hari)', align: 'right' }, { header: 'Sisa', kind: 'money' }, { header: 'Email' }, { header: 'Telepon' }];
+  const total = rows.reduce((s, r) => s + r.outstandingMinor, 0);
+  return base(m, 'Pengingat Piutang', [`Per tanggal ${asOf}`, minDays > 0 ? `Lewat jatuh tempo minimal ${minDays} hari` : 'Termasuk yang belum jatuh tempo'], cols, [
+    ...rows.map((r): ReportRow => ({ cells: [r.contactName, r.number, r.dueDate, r.daysOverdue > 0 ? r.daysOverdue : 0, r.outstandingMinor, r.contactEmail || null, r.contactPhone || null] })),
+    ...(rows.length ? [{ cells: ['Total', null, null, null, total, null, null], style: 'total' } as ReportRow] : []),
+  ]);
+}
+
 export const STOCK_SOURCE_LABEL: Record<string, string> = {
   purchase_invoice: 'Faktur Pembelian', purchase_invoice_void: 'Pembatalan Faktur Pembelian',
   sales_invoice: 'Faktur Penjualan', sales_invoice_void: 'Pembatalan Faktur Penjualan',

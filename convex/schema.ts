@@ -48,12 +48,23 @@ export default defineSchema({
     name: v.string(), description: v.optional(v.string()), isActive: v.boolean(),
   }).index('by_kind_name', ['kind', 'name']),
   counters: defineTable({ key: v.string(), value: v.number() }).index('by_key', ['key']),
+  // Pengaturan awalan & panjang nomor per jenis dokumen (v1.8).
+  numbering: defineTable({ key: v.string(), prefix: v.string(), width: v.number() }).index('by_key', ['key']),
+  // Master syarat pembayaran (termin) yang dapat dipakai pelanggan/pemasok (v1.8).
+  paymentTerms: defineTable({ name: v.string(), days: v.number(), isDefault: v.boolean(), isActive: v.boolean() })
+    .index('by_name', ['name']).index('by_default', ['isDefault']),
+  // Preferensi perusahaan (satu baris) — default formulir dokumen (v1.8).
+  preferences: defineTable({
+    defaultWarehouseId: v.optional(v.id('warehouses')), defaultSalesTaxCodeId: v.optional(v.id('taxCodes')),
+    defaultPurchaseTaxCodeId: v.optional(v.id('taxCodes')), updatedAt: v.number(),
+  }),
   contacts: defineTable({
     type: v.string(), code: v.string(), name: v.string(), email: v.optional(v.string()), phone: v.optional(v.string()),
     taxNumber: v.optional(v.string()), address: v.optional(v.string()), city: v.optional(v.string()),
     shippingAddress: v.optional(v.string()), contactPerson: v.optional(v.string()), notes: v.optional(v.string()),
     categoryId: v.optional(v.id('lookups')),
-    paymentTermDays: v.number(), creditLimitMinor: v.optional(v.number()), isActive: v.boolean(),
+    paymentTermDays: v.number(), paymentTermId: v.optional(v.id('paymentTerms')),
+    creditLimitMinor: v.optional(v.number()), isActive: v.boolean(),
   }).index('by_code', ['code']).index('by_type_name', ['type', 'name']).index('by_category', ['categoryId']),
   items: defineTable({
     sku: v.string(), name: v.string(), itemType: v.string(), unit: v.string(),

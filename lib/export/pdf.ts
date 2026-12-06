@@ -73,7 +73,7 @@ export function buildPdf(doc: ReportDoc, when = new Date()): Uint8Array {
   const isText = cols.map(c => (c.kind ?? 'text') === 'text');
   const widths = preferred.slice();
   if (sumPref <= avail) {
-    const extra = avail - sumPref, flex = widths.map((_, i) => (isText[i] ? 1 : 0)), nFlex = flex.reduce((a, b) => a + b, 0);
+    const extra = avail - sumPref, flex = widths.map((_, i): number => (isText[i] ? 1 : 0)), nFlex = flex.reduce((a, b) => a + b, 0);
     widths.forEach((_, i) => { widths[i] += nFlex ? (flex[i] / nFlex) * extra : (i === 0 ? extra : 0); });
   } else {
     const fixed = widths.reduce((s, w, i) => s + (isText[i] ? 0 : w), 0), textPref = widths.reduce((s, w, i) => s + (isText[i] ? w : 0), 0);

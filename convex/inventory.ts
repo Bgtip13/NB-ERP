@@ -1,10 +1,12 @@
 import { query } from './_generated/server';
-import { v } from 'convex/values';
-import { requirePermission } from './lib';
+import { v, ConvexError } from 'convex/values';
+import { requirePermission, isValidISODate } from './lib';
 import { avgCostMinor, runningBalance } from './inventoryMath';
+import { summarizeMovements, MovementInput } from './tradeReportMath';
 
 const R = 'laporan.laporan_persediaan';
 const MAX_MOVES = 2000;
+const MAX_MUTATIONS = 20000;
 
 /** Pilihan barang persediaan dan gudang untuk layar laporan (cukup izin Lihat laporan persediaan). */
 export const reportOptions = query({
@@ -45,6 +47,34 @@ export const minimumStock = query({
     const items = (await ctx.db.query('items').withIndex('by_name').collect()).filter(i => i.isActive && i.trackInventory && (i.minStockMilli ?? 0) > 0);
     return items.map(i => ({ itemId: i._id, sku: i.sku, name: i.name, unit: i.unit, minStockMilli: i.minStockMilli ?? 0, quantityMilli: total.get(i._id) ?? 0 }))
       .filter(r => r.quantityMilli < r.minStockMilli);
+  },
+});
+
+/** Mutasi persediaan: saldo awal, masuk, keluar, dan saldo akhir per barang per gudang pada satu rentang. */
+export const movementSummary = query({
+  args: { startDate: v.string(), endDate: v.string(), warehouseId: v.optional(v.id('warehouses')) },
+  handler: async (ctx, { startDate, endDate, warehouseId }) => {
+    await requirePermission(ctx, R, 'view');
+    if (!isValidISODate(startDate) || !isValidISODate(endDate)) throw new ConvexError('Tanggal tidak valid.');
+    if (startDate > endDate) throw new ConvexError('Rentang tanggal tidak valid.');
+    const items = new Map((await ctx.db.query('items').collect()).map(i => [i._id as string, i]));
+    const whs = new Map((await ctx.db.query('warehouses').collect()).map(w => [w._id as string, w]));
+    // Semua pergerakan sampai akhir rentang (termasuk sebelum tanggal awal untuk saldo awal).
+    const all = await ctx.db.query('inventoryMovements').withIndex('by_date', q => q.lte('date', endDate)).take(MAX_MUTATIONS + 1);
+    const truncated = all.length > MAX_MUTATIONS;
+    if (truncated) all.length = MAX_MUTATIONS;
+    const rows: MovementInput[] = [];
+    for (const m of all) {
+      if (warehouseId && m.warehouseId !== warehouseId) continue;
+      const item = items.get(m.itemId as string);
+      rows.push({
+        key: `${m.itemId}|${m.warehouseId}`, label: item ? `${item.sku} — ${item.name}` : '-', unit: item?.unit ?? '',
+        warehouse: whs.get(m.warehouseId as string)?.name ?? '-', date: m.date,
+        quantityMilli: m.quantityMilli, valueMinor: m.valueMinor ?? Math.round((m.quantityMilli * m.unitCostMinor) / 1000),
+      });
+    }
+    const result = summarizeMovements(rows, startDate);
+    return { ...result, truncated };
   },
 });
 

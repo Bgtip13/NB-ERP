@@ -61,6 +61,16 @@ export async function requirePermission(ctx: Ctx, resource: string, action: Perm
   return { user, profile };
 }
 
+/** Wajib login + izin salah satu dari daftar (mis. log aktivitas dapat dibuka dari dua menu). */
+export async function requireAnyPermission(ctx: Ctx, checks: [string, PermissionAction][]) {
+  const user = await requireActiveUser(ctx);
+  const profile = await loadAccessProfile(ctx, user);
+  if (!checks.some(([resource, action]) => hasPermission(profile, resource, action))) {
+    throw new ConvexError('Anda tidak memiliki hak akses untuk tindakan ini.');
+  }
+  return { user, profile };
+}
+
 /** Khusus administrator (pengelolaan pengguna, seed, dsb.). */
 export async function requireAdministrator(ctx: Ctx) {
   const user = await requireActiveUser(ctx);

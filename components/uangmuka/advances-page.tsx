@@ -107,7 +107,7 @@ function NewForm({ side, onClose, onDone }: { side: Side; onClose: () => void; o
 function UseForm({ side, row, onClose, onDone }: { side: Side; row: Row; onClose: () => void; onDone: (n: string) => void }) {
   const m = META[side];
   const open = useQuery(api.advances.openInvoices, { side, contactId: row.contactId as any }) as any[] | undefined;
-  const use = useMutation(api.advances.useAdvance);
+  const applyAdvance = useMutation(api.advances.useAdvance);
   const [date, setDate] = useState(today()); const [memo, setMemo] = useState(''); const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const parsed = (open ?? []).map(i => ({ id: i.id as string, amount: parseRupiah(amounts[i.id] ?? ''), open: i.outstandingMinor as number }));
@@ -121,7 +121,7 @@ function UseForm({ side, row, onClose, onDone }: { side: Side; row: Row; onClose
     const allocations = parsed.filter(p => (p.amount ?? 0) > 0).map(p => ({ invoiceId: p.id as any, amountMinor: p.amount! }));
     if (!allocations.length) return setError(`Isi jumlah pada minimal satu ${m.invoice}.`);
     setBusy(true);
-    try { const r = await use({ advanceId: row._id as any, date, memo, allocations }); onDone(r.number); }
+    try { const r = await applyAdvance({ advanceId: row._id as any, date, memo, allocations }); onDone(r.number); }
     catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   }
   // "Pakai maksimal": sisa uang muka yang belum dialokasikan, dibatasi sisa tagihan faktur itu.

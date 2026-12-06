@@ -66,7 +66,7 @@ describe('tanpa login / tanpa izin', () => {
 
 describe('pemindaian statis: setiap fungsi publik wajib punya penjagaan', () => {
   const dir = join(__dirname, '../../convex');
-  const GUARDS = ['requirePermission(', 'requireAdministrator(', 'requireActiveUser(', 'getActiveUserOrNull(', 'getAuthUserId('];
+  const GUARDS = ['requirePermission(', 'requireAnyPermission(', 'requireAdministrator(', 'requireActiveUser(', 'getActiveUserOrNull(', 'getAuthUserId('];
   const ALLOW = new Set(['auth.ts', 'company.ts']);       // auth: pustaka; company.publicInfo: publik minimal (nama perusahaan + status setup)
   it('tidak ada query/mutation/action publik tanpa guard', () => {
     const offenders: string[] = [];
