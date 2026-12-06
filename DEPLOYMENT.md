@@ -187,3 +187,15 @@ Prasyarat: satu pelanggan dan satu pemasok; satu barang persediaan; satu faktur 
 6. **Pengingat Piutang**: faktur lewat jatuh tempo muncul dengan hari lewat dan sisa; ubah batas hari (7/30/60) → baris berkurang; batas 0 menampilkan juga yang belum jatuh tempo. Klik **Salin pesan** → tempel ke editor: teks memuat nama perusahaan, nomor faktur, tanggal jatuh tempo bahasa Indonesia, dan nominal `Rp`.
 7. Operator tanpa izin *Laporan Penjualan & Piutang*: menu Pengingat Piutang dan laporan penjualan tersembunyi; `tradeReports:summary` dan `aging:reminders` ditolak. Tanpa izin *Laporan Persediaan*: menu Mutasi Persediaan tersembunyi; `inventory:movementSummary` ditolak.
 8. Operator dengan izin Laporan Pembelian saja: menu Pembelian per Pemasok/Barang tampil, laporan penjualan tidak tampil dan panggilan servernya ditolak.
+
+## Checklist uji v1.10 (Permintaan Pembelian, Penerimaan Barang, Pengiriman Pesanan, Kontak Person, Alamat Pengiriman — logika sudah dites otomatis; ini untuk layar di browser)
+Prasyarat: satu pelanggan, satu pemasok, satu barang **Persediaan** dengan stok awal, satu gudang. `npx convex dev` menerapkan skema baru (tabel `contactPersons`, `shippingAddresses`) dan menambahkan akun **2150** (jalankan **Isi bagan akun standar** pada perusahaan lama, atau buat akun 2150 manual bertipe liabilitas).
+1. **Kontak Person**: buat dua orang untuk satu pelanggan, tandai yang kedua *utama* → yang pertama otomatis tidak utama. Email tidak valid ditolak. Nonaktifkan satu → hilang dari daftar aktif.
+2. **Alamat Pengiriman**: buat dua alamat untuk pelanggan; alamat utama tunggal. Alamat pelanggan lain tidak muncul di pilihan Pengiriman Pesanan pelanggan ini.
+3. **Permintaan Pembelian**: buat tanpa keterangan → ditolak. Isi keterangan → `PR-0001` Draf. Klik **Ajukan** lalu **Setujui**; **Buat Pesanan Pembelian** → `PO-0001` Draf berisi salinan baris, permintaan menjadi *Sudah dipesan*; konversi kedua kali ditolak.
+4. **Penerimaan Barang**: buat dari Pesanan Pembelian terkonfirmasi → baris terisi otomatis. Posting `PB-0001` → stok bertambah, jurnal `JV-PB-0001`: **Dr 1300, Cr 2150**. Neraca Saldo seimbang.
+5. Klik **Buat Faktur** pada penerimaan → `FBL-0001` Draf. Posting faktur → **tidak ada penambahan stok kedua**; jurnal `JV-FBL-0001`: **Dr 2150 + Dr 1400 (PPN), Cr 2100**. Saldo 2150 kembali 0.
+6. Batalkan penerimaan yang sudah difakturkan → ditolak dengan pesan menyebut nomor faktur. Batalkan fakturnya dulu, lalu batalkan penerimaan → stok berkurang kembali dan `RV-PB-0001` dibuat.
+7. **Pengiriman Pesanan**: buat dari Pesanan Penjualan terkonfirmasi, pilih alamat kirim → posting `SJ-0001` mengurangi stok dan menjurnal **Dr 5100, Cr 1300**. Stok kurang dari jumlah kirim → ditolak dengan pesan stok.
+8. Klik **Buat Faktur** pada pengiriman → faktur draf; posting → pendapatan/PPN/piutang dijurnal, **stok tidak berkurang lagi dan HPP tidak dobel**.
+9. Operator tanpa izin **Permintaan Pembelian / Penerimaan Barang / Pengiriman Pesanan**: menu dan tombolnya tidak tampil; panggilan `purchaseRequests:create`, `goodsReceipts:post`, `deliveries:post` ditolak server.

@@ -73,7 +73,7 @@ async function prepare(ctx: MutationCtx, a: { contactId: Id<'contacts'>; warehou
   return { contact, lines, totals, memo: cleanOptional(a.memo, 500), reference: cleanOptional(a.reference, 80) };
 }
 
-async function insertDoc(ctx: MutationCtx, type: PurchaseDocType, userId: Id<'users'>, a: any, extra: { sourceId?: Id<'transactions'> } = {}) {
+export async function insertDoc(ctx: MutationCtx, type: PurchaseDocType, userId: Id<'users'>, a: any, extra: { sourceId?: Id<'transactions'> } = {}) {
   const p = await prepare(ctx, a);
   let dueDate: string | undefined = a.dueDate;
   if (!dueDate && type === 'purchase_invoice') dueDate = addDays(a.date, p.contact.paymentTermDays);
@@ -228,6 +228,21 @@ export const post = mutation({
     const lines = await ctx.db.query('transactionLines').withIndex('by_transaction', q => q.eq('transactionId', id)).collect();
     const ap = await accountByCode(ctx, AP_CODE, 'Utang Usaha');
     const taxAcc = lines.some(l => (l.taxMinor ?? 0) > 0) ? await accountByCode(ctx, TAX_IN_CODE, 'Pajak Dibayar di Muka (PPN Masukan)') : null;
+    // Faktur yang berasal dari Penerimaan Barang: stok sudah masuk saat penerimaan, jadi jurnal
+    // mendebit Barang Diterima Belum Difakturkan (2150), bukan Persediaan lagi.
+    const sourceDoc = doc.sourceId ? await ctx.db.get(doc.sourceId) : null;
+    if (sourceDoc?.type === 'purchase_receipt') {
+      const grni = await accountByCode(ctx, '2150', 'Barang Diterima Belum Difakturkan');
+      const debit = new Map<string, number>([[grni._id, lines.reduce((s, l) => s + l.lineTotalMinor, 0)]]);
+      const jl = wrap(() => buildPurchaseJournal({
+        totalMinor: doc.totalMinor, taxMinor: doc.taxMinor, debitByAccount: debit,
+        payableAccountId: ap._id, taxAccountId: taxAcc?._id ?? ap._id, memo: `Faktur Pembelian ${doc.number}`,
+      }));
+      await writeJournal(ctx, user._id, `JV-${doc.number}`, doc.date, `Faktur Pembelian ${doc.number}`, id, jl, 'purchase_invoice');
+      await ctx.db.patch(id, { status: 'posted', postedAt: Date.now(), paidMinor: 0 });
+      await audit(ctx, user._id, 'post', 'purchase_invoice', id, undefined, { number: doc.number, total: doc.totalMinor, fromReceipt: sourceDoc.number });
+      return;
+    }
     const debit = new Map<string, number>();
     for (const l of lines) {
       const item = l.itemId ? await ctx.db.get(l.itemId) : null;

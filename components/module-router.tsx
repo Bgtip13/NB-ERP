@@ -36,6 +36,8 @@ import { BankStatementPage, CashMovementsPage } from './kas/cash-report-pages';
 import { StockCardPage, StockValuePage, MinimumStockPage, InventoryMovementPage } from './persediaan/inventory-report-pages';
 import { SalesByContactPage, SalesByItemPage, PurchaseByContactPage, PurchaseByItemPage } from './laporan/trade-report-pages';
 import { ReceivablesReminderPage } from './penjualan/receivables-reminder-page';
+import { OperationalDocPage } from './dokumen/operational-doc-page';
+import { ContactDetailsPage } from './master/contact-details-page';
 
 /** Satu pintu masuk semua halaman modul: cek izin dulu, lalu pilih halaman yang sudah diimplementasikan. */
 export function ModuleRouter({ label }: { label: string }) {
@@ -62,6 +64,11 @@ export function ModuleRouter({ label }: { label: string }) {
     case 'Penawaran Penjualan': return <SalesDocPage type="quotation" />;
     case 'Pesanan Penjualan': return <SalesDocPage type="order" />;
     case 'Faktur Penjualan': return <SalesDocPage type="invoice" />;
+    case 'Kontak Person': case 'Kontak Pemasok': return <ContactDetailsPage kind="person" />;
+    case 'Alamat Pengiriman': return <ContactDetailsPage kind="address" />;
+    case 'Permintaan Pembelian': return <OperationalDocPage kind="request" />;
+    case 'Penerimaan Barang': return <OperationalDocPage kind="receipt" />;
+    case 'Pengiriman Pesanan': return <OperationalDocPage kind="delivery" />;
     case 'Pesanan Pembelian': return <PurchaseDocPage type="purchase_order" />;
     case 'Faktur Pembelian': return <PurchaseDocPage type="purchase_invoice" />;
     case 'Penerimaan Penjualan': return <SettlementPage kind="sales_receipt" />;

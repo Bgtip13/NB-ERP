@@ -4,7 +4,7 @@
 `Pesanan Pembelian` (Draf → Dikonfirmasi) → **Konversi** → `Faktur Pembelian` (Draf → **Diposting** → Dibatalkan).
 Konversi membuat draf faktur berisi salinan baris dan gudang; pesanan asal ditandai *Sudah difakturkan* dan tidak bisa dikonversi dua kali. Pesanan tidak membuat jurnal maupun stok.
 
-> **Keputusan desain (menyimpang dari usulan awal):** *Penerimaan Barang* sebagai dokumen terpisah **belum ada**. Posting Faktur Pembelian sekaligus menerima barang. Dokumen penerimaan terpisah butuh akun "Barang Diterima Belum Ditagih" dan pencocokan selisih harga; itu dijadwalkan terpisah agar akuntansinya benar, bukan setengah jadi. Menu *Penerimaan Barang* masih berupa kerangka.
+> **v1.10 — Penerimaan Barang terpisah:** dokumen **Penerimaan Barang** (PB-) kini berdiri sendiri. Posting penerimaan menambah stok dan menjurnal **Dr Persediaan / Cr Barang Diterima Belum Difakturkan (2150)**. Faktur yang dibuat dari penerimaan (tombol *Buat Faktur*) **tidak** menerima stok lagi; jurnalnya **Dr 2150 + Dr PPN Masukan, Cr Utang Usaha**. Selisih harga antara penerimaan dan faktur tetap tercatat pada akun 2150 sampai disesuaikan. Faktur yang dibuat langsung (tanpa penerimaan) tetap bekerja seperti sebelumnya.
 
 ## Aturan di server
 - Semua angka dihitung ulang di server (sama dengan penjualan). Pemasok harus aktif; kode pajak harus **PPN Masukan** aktif (tombol *Tambah PPN Masukan 11%* di Kode Pajak).

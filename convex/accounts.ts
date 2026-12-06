@@ -146,7 +146,7 @@ export const seedIndonesiaDefault = mutation({
       ['1000', 'ASET', 'asset'], ['1100', 'Kas dan Setara Kas', 'asset'], ['1110', 'Kas Kecil', 'asset'], ['1120', 'Bank', 'asset'],
       ['1200', 'Piutang Usaha', 'asset'], ['1300', 'Persediaan Barang Dagang', 'asset'], ['1400', 'Pajak Dibayar di Muka', 'asset'], ['1450', 'Uang Muka Pemasok', 'asset'],
       ['1500', 'Aset Tetap', 'asset'], ['1590', 'Akumulasi Penyusutan', 'asset'],
-      ['2000', 'LIABILITAS', 'liability'], ['2100', 'Utang Usaha', 'liability'], ['2200', 'Utang Pajak', 'liability'], ['2300', 'Beban Akrual', 'liability'], ['2400', 'Uang Muka Pelanggan', 'liability'],
+      ['2000', 'LIABILITAS', 'liability'],       ['2100', 'Utang Usaha', 'liability'], ['2150', 'Barang Diterima Belum Difakturkan', 'liability'], ['2200', 'Utang Pajak', 'liability'], ['2300', 'Beban Akrual', 'liability'], ['2400', 'Uang Muka Pelanggan', 'liability'],
       ['3000', 'EKUITAS', 'equity'], ['3100', 'Modal Pemilik', 'equity'], ['3200', 'Saldo Laba', 'equity'],
       ['4000', 'PENDAPATAN', 'income'], ['4100', 'Penjualan', 'income'], ['4200', 'Pendapatan Jasa', 'income'], ['4900', 'Pendapatan Lain-lain', 'income'],
       ['5000', 'HARGA POKOK PENJUALAN', 'expense'], ['5100', 'Harga Pokok Penjualan', 'expense'],

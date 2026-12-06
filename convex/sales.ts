@@ -77,7 +77,7 @@ async function prepare(ctx: MutationCtx, a: { contactId: Id<'contacts'>; warehou
   return { contact, lines, totals, memo: cleanOptional(a.memo, 500), reference: cleanOptional(a.reference, 80) };
 }
 
-async function insertDoc(ctx: MutationCtx, type: DocType, userId: Id<'users'>, a: any, extra: { sourceId?: Id<'transactions'> } = {}) {
+export async function insertDoc(ctx: MutationCtx, type: DocType, userId: Id<'users'>, a: any, extra: { sourceId?: Id<'transactions'> } = {}) {
   const p = await prepare(ctx, a);
   let dueDate: string | undefined = a.dueDate;
   if (!dueDate && type === 'invoice') dueDate = addDays(a.date, p.contact.paymentTermDays);
@@ -246,8 +246,11 @@ export const post = mutation({
       receivableAccountId: ar._id, taxAccountId: taxAcc?._id ?? ar._id, memo: `Faktur Penjualan ${doc.number}`,
     }));
     // Barang persediaan: kurangi stok pada biaya rata-rata dan jurnal HPP (Dr HPP, Cr Persediaan).
+    // Faktur yang berasal dari Pengiriman Pesanan: stok sudah keluar saat pengiriman (Dr HPP sudah dijurnal).
+    const sourceDoc = doc.sourceId ? await ctx.db.get(doc.sourceId) : null;
+    const stockAlreadyIssued = sourceDoc?.type === 'sales_delivery';
     const cogs: CogsEntry[] = [];
-    for (const l of lines) {
+    for (const l of stockAlreadyIssued ? [] : lines) {
       const item = l.itemId ? await ctx.db.get(l.itemId) : null;
       if (!item || !item.trackInventory) continue;
       if (!doc.warehouseId) throw new ConvexError('Pilih gudang pada faktur untuk barang persediaan sebelum posting.');

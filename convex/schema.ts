@@ -66,6 +66,17 @@ export default defineSchema({
     paymentTermDays: v.number(), paymentTermId: v.optional(v.id('paymentTerms')),
     creditLimitMinor: v.optional(v.number()), isActive: v.boolean(),
   }).index('by_code', ['code']).index('by_type_name', ['type', 'name']).index('by_category', ['categoryId']),
+  // Kontak person per pelanggan/pemasok (v1.10). Satu kontak dapat punya beberapa orang.
+  contactPersons: defineTable({
+    contactId: v.id('contacts'), name: v.string(), position: v.optional(v.string()),
+    phone: v.optional(v.string()), email: v.optional(v.string()), isPrimary: v.boolean(), isActive: v.boolean(),
+  }).index('by_contact', ['contactId']),
+  // Alamat pengiriman per pelanggan (v1.10); dipakai sebagai tujuan kirim pada Pengiriman Pesanan.
+  shippingAddresses: defineTable({
+    contactId: v.id('contacts'), label: v.string(), recipient: v.optional(v.string()),
+    phone: v.optional(v.string()), address: v.string(), city: v.optional(v.string()),
+    isDefault: v.boolean(), isActive: v.boolean(),
+  }).index('by_contact', ['contactId']),
   items: defineTable({
     sku: v.string(), name: v.string(), itemType: v.string(), unit: v.string(),
     salesPriceMinor: v.number(), purchasePriceMinor: v.number(),
